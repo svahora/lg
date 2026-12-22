@@ -11,6 +11,7 @@ Clickable product prototypes, one folder each. Served at https://svahora.github.
 | [self-serve-ads](self-serve-ads/) | Self-serve ads approved by account: promote any fundraiser, seasonal packages, limited Gold and Silver tiers, and the admin review queue. | https://svahora.github.io/lg/self-serve-ads/ |
 | [funads](funads/) | FunAds build: ads team admin lists, auto-add from approved accounts, compliance review, package inventory, live season, and checkout with card or bank. | https://svahora.github.io/lg/funads/ |
 | [fundetails](fundetails/) | A phone-first fundraiser workspace led by a coach: next steps on Home, creation on the page itself, suggested donation options, reach out and thank-yous. | https://svahora.github.io/lg/fundetails/ |
+| [funpayouts](funpayouts/) | Add a payout account from a fundraiser once identity is verified: connect a bank or enter it by hand, pick an organization account, and set a default. | https://svahora.github.io/lg/funpayouts/ |
 
 ## Adding a prototype
 
