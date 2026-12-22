@@ -74,11 +74,7 @@ const S = { idv: 'verified', org: 'fixed', def: 'n1', pick: 'n1', view: 'home', 
 const org = () => ORGS.find(o => o.id === S.orgId);
 
 function go(patch) { Object.assign(S, patch); render(); }
-function start() {
-  if (S.org !== 'open') go({ orgId: S.org === 'business' ? 'noor' : 'me', view: 'account' });
-  else go({ orgId: S.orgId || 'me', view: 'org' });
-  window.scrollTo(0, 0);
-}
+function start() { go({ orgId: 'noor', view: 'account' }); window.scrollTo(0, 0); }
 function finish(account, title, body) {
   go({ linked: { ...account, org: org().name }, view: 'home', dialog: null });
   window.scrollTo(0, 0);
@@ -129,7 +125,8 @@ function home() {
       : ['We’re checking your identity', 'This usually takes a minute or two. You can add a payout account as soon as you’re verified.'];
     body = `<div class="flex flex-col items-center rounded-lg border border-neutral-200 px-6 py-12 text-center">${circle('lock')}<h3 class="mt-6 text-xl font-bold">${title}</h3><p class="mt-2 max-w-md text-base text-neutral-600">${text}</p></div>`;
   } else {
-    body = `<div class="flex flex-col items-center rounded-lg border border-neutral-200 px-6 py-12 text-center">${circle('bank')}<h3 class="mt-6 text-xl font-bold">No payout account yet</h3><p class="mt-2 max-w-md text-base text-neutral-600">Add the bank account that receives this fundraiser’s donations.</p><button class="btn btn-primary mt-6" data-act="start">Add payout account</button></div>`;
+    S.orgId = S.org === 'fixed' ? 'me' : S.orgId || 'me';
+    body = S.org === 'open' ? orgOptions() : accountOptions();
   }
   return `${banner()}
     <div class="flex flex-wrap items-start justify-between gap-4">
@@ -139,8 +136,8 @@ function home() {
     <section class="flex flex-col gap-3"><h2 class="text-lg font-semibold">Payout account</h2>${body}</section>`;
 }
 
-function orgStep() {
-  return `${backLink('home')}${heading('Who should receive the donations?', 'Choose yourself or one of your organizations. The bank account must be in the same legal name.')}
+function orgOptions() {
+  return `<p class="text-base text-neutral-600">Who should receive the donations? Choose yourself or one of your organizations. The bank account must be in the same legal name.</p>
     <fieldset class="flex flex-col gap-3"><legend class="sr-only">Organization</legend>
     ${ORGS.map(o => `<label class="choice ${o.canAdd ? 'cursor-pointer hover:border-neutral-400' : 'cursor-not-allowed bg-neutral-50 text-neutral-500'}">
       <input type="radio" name="org" value="${o.id}" class="size-4 accent-[#4AA567]" ${S.orgId === o.id ? 'checked' : ''} ${o.canAdd ? '' : 'disabled'}>
@@ -148,31 +145,32 @@ function orgStep() {
     </fieldset>
     <button class="flex w-full items-center gap-3 rounded-lg border border-dashed border-neutral-300 p-4 text-left hover:border-neutral-900" data-act="register">${icon('plus', 'size-5')}<span><span class="block text-base font-bold">Add a new organization</span><span class="block text-sm text-neutral-600">Register it, then come back here to finish.</span></span></button>
     <p class="text-sm text-neutral-600">This fundraiser will belong to the one you choose. You can’t change it after you add a payout account.</p>
-    <div class="flex justify-end gap-3"><button class="btn btn-tertiary" data-act="view" data-v="home">Cancel</button><button class="btn btn-brand" data-act="view" data-v="account">Continue</button></div>`;
+    <div class="flex justify-end gap-3"><button class="btn btn-brand" data-act="view" data-v="account">Continue</button></div>`;
 }
 
 // Stand-in only: the real button opens the existing /orgs/register flow.
 function registerStep() {
-  return `${backLink('org')}<p class="w-fit rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-600">Stand-in for the existing register flow at /orgs/register</p>${heading('Register your organization', 'The real flow has three steps.')}
+  return `${backLink('home')}<p class="w-fit rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-600">Stand-in for the existing register flow at /orgs/register</p>${heading('Register your organization', 'The real flow has three steps.')}
     <ol class="flex list-decimal flex-col gap-1 pl-5 text-base text-neutral-600"><li>Find your organization</li><li>Additional details</li><li>Your information</li></ol>
     <form id="register" novalidate class="flex max-w-2xl flex-col gap-5">${field('newOrg', 'Legal organization name')}
-      <div class="flex flex-wrap justify-end gap-3"><button type="button" class="btn btn-tertiary" data-act="view" data-v="org">Cancel</button><button class="btn btn-brand">Submit for review</button></div></form>`;
+      <div class="flex flex-wrap justify-end gap-3"><button type="button" class="btn btn-tertiary" data-act="view" data-v="home">Cancel</button><button class="btn btn-brand">Submit for review</button></div></form>`;
 }
 function submitRegister() {
   const name = (S.form.newOrg || '').trim();
   if (name.length < 3) { S.form.errors = { newOrg: 'Please enter the legal organization name.' }; render(); $('#f-newOrg').focus(); return; }
   const id = `new${ORGS.length}`;
   ORGS.push({ id, name, type: 'Organization', role: 'Owner', legal: name, canAdd: true, review: true, accounts: [] });
-  go({ orgId: id, view: 'org', form: blankForm() });
+  go({ orgId: id, view: 'home', form: blankForm() });
   window.scrollTo(0, 0);
   toast('Organization sent for review', 'You can keep adding your payout account.');
 }
 
-function accountStep() {
+const holder = () => (org().id === 'me' ? 'The account must be in your legal name.' : 'The account must be in your organization’s legal name.');
+const accountStep = () => `${backLink('home')}${heading('Add a payout account', holder())}${accountOptions()}`;
+function accountOptions() {
   const o = org();
-  const own = o.id === 'me';
-  return `${backLink(S.org === 'open' ? 'org' : 'home')}${heading('Add a payout account', own ? 'The account must be in your legal name.' : 'The account must be in your organization’s legal name.')}
-    <div class="flex items-center justify-between gap-4 rounded-lg bg-neutral-100 px-4 py-3"><p class="min-w-0 text-sm"><span class="text-neutral-600">Paying out to</span> <strong>${esc(o.name)}</strong></p>${S.org !== 'open' ? '' : '<button class="shrink-0 text-sm font-semibold underline" data-act="view" data-v="org">Change</button>'}</div>
+  return `${S.view === 'home' ? `<p class="text-base text-neutral-600">Add the bank account that receives this fundraiser’s donations. ${holder()}</p>` : ''}
+    <div class="flex items-center justify-between gap-4 rounded-lg bg-neutral-100 px-4 py-3"><p class="min-w-0 text-sm"><span class="text-neutral-600">Paying out to</span> <strong>${esc(o.name)}</strong></p>${S.org !== 'open' ? '' : '<button class="shrink-0 text-sm font-semibold underline" data-act="view" data-v="home">Change</button>'}</div>
     ${o.accounts.length && S.org === 'open' ? `<section class="flex flex-col gap-3"><h2 class="text-lg font-semibold">Use an account you already have</h2>${o.accounts.map(a => accountCard(a, `<button class="btn btn-secondary shrink-0" data-act="use" data-id="${a.id}">Use this</button>`)).join('')}</section><h2 class="-mb-2 text-lg font-semibold">Or add a new one</h2>` : ''}
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="flex flex-col items-start gap-3 rounded-xl border border-neutral-200 p-5"><div class="flex-1"><h3 class="text-lg font-bold">Connect your bank</h3><p class="mt-1 text-base text-neutral-600">Sign in to your bank securely. This is the quickest way to get approved.</p></div><button class="btn btn-primary" data-act="connect-bank">Connect your bank</button></div>
@@ -199,7 +197,7 @@ function select(key, label, options) {
 function manualStep() {
   const scheme = SCHEMES[S.form.country];
   const [first, second] = scheme.fields;
-  return `${backLink('account')}${heading('Enter your bank details', 'Provide the details of the bank account where donations are paid out.')}
+  return `${backLink(S.org === 'fixed' ? 'home' : 'account')}${heading('Enter your bank details', 'Provide the details of the bank account where donations are paid out.')}
     <p class="text-sm font-semibold text-orange-500">Prototype: please don’t enter real bank details. Use “Fill with sample details” below.</p>
     <form id="manual" novalidate class="flex max-w-2xl flex-col gap-5">
       ${field('holder', 'Name on the bank account', 'Exactly as it appears on your bank statement')}
@@ -215,7 +213,7 @@ function manualStep() {
           : `<div class="flex flex-col items-center gap-3 rounded-lg border border-dashed ${S.form.errors.file ? 'border-red-500' : 'border-neutral-300'} p-6 text-center"><p class="text-sm text-neutral-600">PDF, JPG or PNG, up to 10 MB each</p><button type="button" class="btn btn-secondary" data-act="file">Browse file</button></div>`}
         ${S.form.errors.file ? `<p class="text-xs text-red-600">${S.form.errors.file}</p>` : ''}
       </section>
-      <div class="flex flex-wrap justify-end gap-3"><button type="button" class="btn btn-tertiary" data-act="view" data-v="account">Cancel</button><button class="btn btn-brand">Add payout account</button></div>
+      <div class="flex flex-wrap justify-end gap-3"><button type="button" class="btn btn-tertiary" data-act="view" data-v="${S.org === 'fixed' ? 'home' : 'account'}">Cancel</button><button class="btn btn-brand">Add payout account</button></div>
     </form>`;
 }
 function submitManual() {
@@ -259,7 +257,7 @@ function controls() {
 }
 let lastView = 'home';
 function render() {
-  $('#main').innerHTML = { home, org: orgStep, account: accountStep, manual: manualStep, settings, register: registerStep }[S.view]();
+  $('#main').innerHTML = { home, account: accountStep, manual: manualStep, settings, register: registerStep }[S.view]();
   $('#dialog').innerHTML = dialog();
   nav(); controls();
   $('#nav').parentElement.style.display = S.view === 'settings' ? 'none' : '';
@@ -287,7 +285,7 @@ const ACTIONS = {
   file: () => { S.form.file = true; delete S.form.errors.file; render(); },
   unfile: () => { S.form.file = false; render(); },
   sample: () => { const s = SAMPLE[S.form.country]; Object.assign(S.form, s, { confirm: s.account, bank: 'Sample Bank', type: 'Checking', file: true, errors: {} }); render(); },
-  ctl: d => go({ [d.k]: d.v, pick: S.def, view: 'home', linked: null, dialog: null }),
+  ctl: d => go({ [d.k]: d.v, orgId: '', pick: S.def, view: 'home', linked: null, dialog: null }),
   reset: () => { ORGS.splice(3); go({ def: 'n1', pick: 'n1', idv: 'verified', org: 'fixed', view: 'home', orgId: '', linked: null, dialog: null, form: blankForm() }); },
 };
 document.addEventListener('click', (e) => {
